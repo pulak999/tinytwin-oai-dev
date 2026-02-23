@@ -1,7 +1,38 @@
+# Ignore experiment results and large files for faster builds
+sims/siso/tti_experiments/plot/
+sims/siso/tti_experiments/plot_*/
+sims/siso/tti_experiments/.venv/
+sims/siso/tti_experiments/edgeric-v2/__pycache__/
+sims/siso/tti_experiments/edgeric-v2/results/
+sims/siso/tti_experiments/*.png
+sims/siso/tti_experiments/*.pdf
+logs/
+logs_gnb/
+logs_ue/
 *.log
-cmake_targets/log/
+
+# Git and IDE
+.git/
+.gitignore
+.vscode/
+.idea/
+
+# Python cache
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Build artifacts (will be built in container)
 cmake_targets/ran_build/
-common/utils/T/T_IDs.h
-common/utils/T/T_messages.txt.h
-common/utils/T/genids
-common/utils/T/genids.o
+cmake_targets/log/
+
+# Documentation (doc/ required by CMake)
+z_docs/
+*.md
+!README.md
+
+# Other large/unnecessary files
+*.zip
+*.tar.gz
+libpfm4/

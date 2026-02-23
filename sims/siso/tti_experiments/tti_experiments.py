@@ -14,9 +14,8 @@ services:
         image: tt-gnb:v2
         container_name: tt-gnb
         privileged: true
-        cap_drop:
-            - ALL
         cap_add:
+            - SYS_NICE   # for real-time scheduling
             - NET_ADMIN  # for interface bringup
             - NET_RAW    # for ping
         volumes:
@@ -225,9 +224,8 @@ def create_docker(i):
         image: tt-nrue:v2
         container_name: tt-ue{i-160}
         privileged: true
-        cap_drop:
-            - ALL
         cap_add:
+            - SYS_NICE   # for real-time scheduling
             - NET_ADMIN  # for interface bringup
             - NET_RAW    # for ping
         volumes:
@@ -256,12 +254,15 @@ def create_docker(i):
     '''
     return template
 
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+OAI_CN_COMPOSE = os.path.join(SCRIPT_DIR, "../../oai-cn/docker-compose.yaml")
+
 def autoUE():
     global flag
     flag=1
     
     for kk in range(start_ue,end_ue+1,3):
-        os.system("docker compose -f ../../oai-cn/docker-compose.yaml up -d")
+        os.system(f"podman compose -f {OAI_CN_COMPOSE} up -d")
         while flag == 0:
             time.sleep(2)
         
@@ -275,34 +276,34 @@ def autoUE():
         
         with open("./docker-compose.yaml","+w") as f:
             f.write(file)
-        os.system(f"docker compose up -d tt-gnb")
+        os.system(f"podman compose up -d tt-gnb")
         print("set up ran")
         time.sleep(10)
-        os.system(f"docker exec tt-gnb chmod +x run.sh build.sh")
-        os.system(f"docker exec -d tt-gnb ./run.sh ")
-        #os.system(f"docker exec -d tt-gnb  cd /opt/tt-ran/tt/cmake_targets/ran_build/build/ && ./nr-softmodem -O /opt/tt-ran/tt/targets/PROJECTS/GENERIC-NR-5GC/CONF/gnb.sa.band78.fr1.106PRB.usrpb210.conf --rfsim -E --sa  --rfsimulator.options chanmod --TAP 1 --TTI 1 --SNR 1 --MCS 1 --CQI 1 --TPT 1")
+        os.system(f"podman exec tt-gnb chmod +x run.sh build.sh")
+        os.system(f"podman exec -d tt-gnb ./run.sh ")
+        #os.system(f"podman exec -d tt-gnb  cd /opt/tt-ran/tt/cmake_targets/ran_build/build/ && ./nr-softmodem -O /opt/tt-ran/tt/targets/PROJECTS/GENERIC-NR-5GC/CONF/gnb.sa.band78.fr1.106PRB.usrpb210.conf --rfsim -E --sa  --rfsimulator.options chanmod --TAP 1 --TTI 1 --SNR 1 --MCS 1 --CQI 1 --TPT 1")
         for i in range(161,161+kk):
-            os.system(f"docker compose up -d tt-nrue{i-160}")
+            os.system(f"podman compose up -d tt-nrue{i-160}")
             time.sleep(min((i-160)*12,15))
-            #os.system(f"docker exec -it tt-ue{i} ifconfig oaitun_ue1| grep 'inet ' ")
+            #os.system(f"podman exec -it tt-ue{i} ifconfig oaitun_ue1| grep 'inet ' ")
 
         for ik in range(161,161+kk): 
-            os.system(f"docker exec -d tt-ue{ik-160} iperf -s -u -i 1 -B 10.0.0.{ik-159} ")
-            os.system(f"docker exec -d oai-ext-dn iperf -s -i 1 -B 192.168.70.135 -p 52{ik-149}")
+            os.system(f"podman exec -d tt-ue{ik-160} iperf -s -u -i 1 -B 10.0.0.{ik-159} ")
+            os.system(f"podman exec -d oai-ext-dn iperf -s -i 1 -B 192.168.70.135 -p 52{ik-149}")
         time.sleep(2)
         for jk in range(161,161+kk): 
-            os.system(f"docker exec -d oai-ext-dn iperf -u -t 86400 -i 1 -fk -B 192.168.70.135 -b 2M -c 10.0.0.{jk-159}")
-            os.system(f"docker exec -d tt-ue{jk-160} iperf -t 86400 -i 1 -fk -c 192.168.70.135 -b 2M -B 10.0.0.{jk-159} -p 52{ik-149}")
+            os.system(f"podman exec -d oai-ext-dn iperf -u -t 86400 -i 1 -fk -B 192.168.70.135 -b 2M -c 10.0.0.{jk-159}")
+            os.system(f"podman exec -d tt-ue{jk-160} iperf -t 86400 -i 1 -fk -c 192.168.70.135 -b 2M -B 10.0.0.{jk-159} -p 52{ik-149}")
 
         #test
         time.sleep(240)
         print("kill gnb")
-        os.system(f"docker exec tt-gnb chmod +x stop.sh ")
-        os.system(f"docker exec -d tt-gnb ./stop.sh ")
+        os.system(f"podman exec tt-gnb chmod +x stop.sh ")
+        os.system(f"podman exec -d tt-gnb ./stop.sh ")
         time.sleep(5)
 
-        os.system(f"docker compose down")
-        os.system("docker compose -f ../../oai-cn/docker-compose.yaml down")
+        os.system(f"podman compose down")
+        os.system(f"podman compose -f {OAI_CN_COMPOSE} down")
 
         flag=0
         

@@ -160,22 +160,27 @@ RUN apt-get update && \
 #         /usr/local/lib/libtelnetsrv.so \
 #         /usr/local/lib/libtelnetsrv_ci.so \
 #         /usr/local/lib/libuhd.so.4.4.0
+# Install dependencies only - actual build happens at runtime inside container
+# (source code is volume-mounted, so build artifacts from image would be overwritten)
 RUN /bin/sh oaienv && \
     cd cmake_targets && \
     mkdir -p log && \
-    ./build_oai -C && \
-    ./build_oai -I -w SIMU \
-        --gNB --nrUE \
-        --build-lib "telnetsrv enbscope uescope nrscope" \
-        --cmake-opt -DXAPP_MULTILANGUAGE=OFF --cmake-opt -DKPM_VERSION=$KPM_VERSION --cmake-opt -DE2AP_VERSION=$E2AP_VERSION \
-        --cmake-opt -DCMAKE_C_FLAGS="-w" --cmake-opt -DCMAKE_CXX_FLAGS="-w" $BUILD_OPTION && \
-    #     #--cmake-opt -DCMAKE_C_FLAGS="-Werror" --cmake-opt -DCMAKE_CXX_FLAGS="-Werror" $BUILD_OPTION && \
-    # Mainly to see if the sanitize option was perfectly executed
-    echo "---- ldd on executables ----" && \
-    ldd ran_build/build/*softmodem* ran_build/build/nr-cuup && \
-    # ran_build/build/oairu && \
-    echo "---- ldd on shared libraries ----" && \
-    ldd ran_build/build/*.so
+    ./build_oai -I -w SIMU
+
+# Commented out: Build step moved to runtime (run inside container after start)
+# RUN /bin/sh oaienv && \
+#     cd cmake_targets && \
+#     mkdir -p log && \
+#     ./build_oai -C && \
+#     ./build_oai -I -w SIMU \
+#         --gNB --nrUE \
+#         --build-lib "telnetsrv enbscope uescope nrscope" \
+#         --cmake-opt -DXAPP_MULTILANGUAGE=OFF --cmake-opt -DKPM_VERSION=$KPM_VERSION --cmake-opt -DE2AP_VERSION=$E2AP_VERSION \
+#         --cmake-opt -DCMAKE_C_FLAGS="-w" --cmake-opt -DCMAKE_CXX_FLAGS="-w" $BUILD_OPTION && \
+#     echo "---- ldd on executables ----" && \
+#     ldd ran_build/build/*softmodem* ran_build/build/nr-cuup && \
+#     echo "---- ldd on shared libraries ----" && \
+#     ldd ran_build/build/*.so
 WORKDIR /opt/tt-ran/tt
 # COPY --from=gnb-build \
 #     /oai-ran/cmake_targets/ran_build/build/nr-softmodem ./
